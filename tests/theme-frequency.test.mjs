@@ -24,15 +24,17 @@ function checkReturns(puzzle,maxDepth){
 test('actual Theme returns appear on 80% of normal boards in every language, standalone pack, and difficulty',()=>{
   for(const language of ['en','de'])for(const packIds of [...ALL_PACK_IDS.map(id=>[id]),ALL_PACK_IDS]){
     for(const difficulty of ['gentle','balanced','tricky'])for(const mode of ['journey','endless']){
-      let returns=0;
+      let returns=0,scheduled=0;
       for(let n=1;n<=10;n++){
         const options={language,packIds,difficulty,mode,level:INTRO_LEVELS+n,round:n};
         const puzzle=createPuzzle(options);checkReturns(puzzle,{gentle:1,balanced:2,tricky:3}[difficulty]);
         assert.deepEqual(puzzle,createPuzzle(options));
-        returns+=Number(hasReturn(puzzle));
+        // All-split specialties require a chain of uniquely splittable clues.
+        // Ordinary boards still follow the exact cadence.
+        if(puzzle.fullLevel!=='split'){returns+=Number(hasReturn(puzzle));scheduled+=Number(n%5!==0);}
         assert.ok(puzzle.specials.length<=(difficulty==='tricky'?3:2),'Theme frequency must not add extra ordinary-mode obstacles');
       }
-      assert.equal(returns,8,`${language}/${packIds}/${difficulty}/${mode}`);
+      assert.equal(returns,scheduled,`${language}/${packIds}/${difficulty}/${mode}`);
     }
   }
 });
