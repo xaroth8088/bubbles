@@ -89,7 +89,7 @@ test('randomized journey decks stay solvable across mechanics and retain deck li
   for(let level=1;level<=100;level++){
     const state=makeState(createPuzzle({level}),{shuffleSeed:`attempt-${level}`});
     const total=state.bubbles.length+state.reserve.flat().length;
-    assert.ok(total>=40&&total<=70);assert.equal(liveLoad(state),24);
+    assert.ok(total>=40&&total<=70);assert.equal(liveLoad(state),state.puzzle.fullLevel==='split'?12:24);
     assert.ok(state.bubbles.length>=24&&state.bubbles.length<=32);solve(state);
   }
 });
@@ -420,7 +420,7 @@ test('saved states survive JSON roundtrips; malformed saves are rejected',()=>{
 test('hints expose an available connection without spending a move',()=>{const state=demo('frozen'),hint=getHint(state);assert.ok(hint.ids.length>=1);assert.ok(hint.ids.every(id=>!isBlocked(state.bubbles.find(b=>b.id===id))));assert.equal(state.moves,0);});
 
 test('typical decks have 40–70 bubbles total and 24–32 live',()=>{
-  for(const difficulty of['gentle','balanced','tricky'])for(let level=1;level<=100;level++){const state=makeState(createPuzzle({level,difficulty})),total=state.bubbles.length+state.reserve.flat().length;assert.equal(liveLoad(state),24);assert.ok(state.bubbles.length>=24&&state.bubbles.length<=32);assert.ok(total>=40&&total<=70);assert.ok(state.reserve.length);assert.ok(clearableGroups(state).length);}
+  for(const difficulty of['gentle','balanced','tricky'])for(let level=1;level<=100;level++){const state=makeState(createPuzzle({level,difficulty})),total=state.bubbles.length+state.reserve.flat().length;assert.equal(liveLoad(state),state.puzzle.fullLevel==='split'?12:24);assert.ok(state.bubbles.length>=24&&state.bubbles.length<=32);assert.ok(total>=40&&total<=70);assert.ok(state.reserve.length);assert.ok(clearableGroups(state).length);}
 });
 test('four-merges feed at most four new bubbles and never deal on an intermediate merge',()=>{
   const state=makeState(createPuzzle()),initial=state.reserve.flat().length,group=members(state,'g0');

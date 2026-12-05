@@ -35,6 +35,8 @@ jobs:
         run: node scripts/special-rules-check.mjs
       - name: Check picture-majority boards in a browser
         run: node scripts/picture-majority-check.mjs
+      - name: Check Journey split and linked levels in a browser
+        run: node scripts/journey-special-levels-check.mjs
       - name: Save browser failure diagnostics
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

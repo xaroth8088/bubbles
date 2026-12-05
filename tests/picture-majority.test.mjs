@@ -21,7 +21,7 @@ function checkMajority(state){
   assert.ok(validateState(state));assert.ok(clearableGroups(state).length);
 }
 
-test('one in eight ordinary boards is picture-led when the selected vocabulary supports it',()=>{
+test('picture boards retain their slots in Journey and their one-in-eight cadence elsewhere',()=>{
   assert.equal(PICTURE_MAJORITY_INTERVAL,8);
   for(const language of ['en','de'])for(const difficulty of ['gentle','balanced','tricky'])for(const mode of ['journey','endless','daily']){
     let count=0;
@@ -34,7 +34,7 @@ test('one in eight ordinary boards is picture-led when the selected vocabulary s
       assert.deepEqual(puzzle,createPuzzle(options));
       for(let restart=0;restart<4;restart++)checkMajority(makeState(puzzle,{shuffleSeed:`majority-${restart}`}));
     }
-    assert.equal(count,5,`${language}/${difficulty}/${mode}`);
+    assert.equal(count,mode==='journey'?2:5,`${language}/${difficulty}/${mode}`);
   }
 });
 

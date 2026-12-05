@@ -5,6 +5,8 @@ import { assembleThemeChain, normalizeLabel } from './nesting.js';
 export const SCHEMA = 1;
 export const FROZEN_MERGES = 4;
 export const PICTURE_MAJORITY_INTERVAL = 8;
+const journeySpecials=['picture','split','linked'];
+const fullLevelTitles={split:'Between the letters',linked:'Ties that bind'};
 export const KEY_COLORS = ['amber','azure','coral','violet'];
 export function hash(text) {
   let value = 2166136261;
@@ -48,6 +50,8 @@ export function createPuzzle({mode = 'journey', level = 1, date = localDate(), r
   // and explicit mechanic requests intact, and retain the usual twist budget.
   const day=Math.floor(Date.parse(`${date}T00:00:00Z`)/86400000);
   const sequence=mode==='daily'?(Number.isFinite(day)?day:hash(date)):mode==='journey'?level-INTRO_LEVELS:round;
+  const specialSlot=!special&&mode!=='lab'&&!introduction&&sequence%PICTURE_MAJORITY_INTERVAL===1;
+  const featured=specialSlot?(mode==='journey'?journeySpecials[Math.floor((sequence-1)/PICTURE_MAJORITY_INTERVAL)%journeySpecials.length]:'picture'):null;
   const withTheme=!special&&mode!=='lab'&&!introduction&&sequence%5!==0;
   const twists=shuffle(SPECIALS.filter(s=>s.id!=='nested').map(s=>s.id),rng);
   let specials=special?canonicalSpecials([special]):introduction?[SPECIALS.find(s=>s.level===level)?.id].filter(Boolean)
@@ -79,10 +83,10 @@ export function createPuzzle({mode = 'journey', level = 1, date = localDate(), r
     if(candidate.length>selected.length)selected=candidate;
     if(selected.length===count)break;
   }
-  const buildGroups=selected=>{
+  const buildGroups=(selected,parents=chain)=>{
     const groups=selected.map((t,i)=>({id:`g${i}`,sourceThemeId:t.id,name:t.name,domain:t.domain,words:t.words}));
     let child=groups[0];
-    for(const layer of chain){
+    for(const layer of parents){
       const parent={id:`g${groups.length}`,sourceThemeId:layer.id,name:layer.name,domain:layer.domain,words:layer.words,childId:child.id};
       child.parentId=parent.id;groups.push(parent);child=parent;
     }
@@ -94,7 +98,7 @@ export function createPuzzle({mode = 'journey', level = 1, date = localDate(), r
   // Every eighth post-introduction board can be picture-led. Keep explicit
   // mechanics/tutorials intact, preserve the scheduled returning chain, and
   // fall back to this ordinary deck if the selected vocabulary cannot do it.
-  if(!special&&mode!=='lab'&&!introduction&&sequence%PICTURE_MAJORITY_INTERVAL===1){
+  if(featured==='picture'){
     const majoritySpecials=[...(specials.includes('nested')?['nested']:[]),'picture'];
     const total=count*4+chain.length*3;
     if(new Set(Object.values(pictures)).size>total/2){
@@ -107,6 +111,25 @@ export function createPuzzle({mode = 'journey', level = 1, date = localDate(), r
       }
     }
   }
+  if(featured==='split'||featured==='linked'){
+    const fullSplit=featured==='split',fullRng=random(`${seed}-all-${featured}`);
+    const baseCount={gentle:6,balanced:7,tricky:8}[difficulty]??7;
+    const chainOptions={rng:fullRng,maxDifficulty:3,maxDepth:{gentle:1,balanced:2,tricky:3}[difficulty]??2};
+    for(let attempt=0;attempt<24;attempt++){
+      const fullChain=fullSplit&&planned.length?assembleThemeChain(themes,{
+        ...chainOptions,eligibleClue:isSplittableWord,accept:layers=>Boolean(planFullSplits(layers))
+      }):planned;
+      // At most eight groups: each clue creates two bubbles, including
+      // each category clue that returns later. Keep these decks mobile-sized.
+      const roots=Math.min(baseCount,8-Math.max(0,fullChain.length-1));
+      const fullSpecials=[...(fullChain.length?['nested']:[]),featured];
+      const picked=selectDeckThemes({themes,planned:fullChain,count:roots,maxDifficulty,specials:fullSpecials,pictures,rng:fullRng,fullSplit});
+      if(picked.length!==roots)continue;
+      const groups=buildGroups(picked,fullChain.slice(1));
+      const candidate={...puzzle,fullLevel:featured,title:fullLevelTitles[featured],specials:fullSpecials,splitCount:fullSplit?groups.length*4:0,groups};
+      if((fullSplit?planFullSplits(groups):planLinkedDecoys(candidate)))return candidate;
+    }
+  }
   return puzzle;
 }
 
@@ -114,7 +137,29 @@ const fold=normalizeLabel;
 const graphemes=new Intl.Segmenter(undefined,{granularity:'grapheme'});
 const letters=word=>[...graphemes.segment(word)].map(part=>part.segment);
 export const isSplittableWord=word=>/^\p{L}[\p{L}\p{M}]+$/u.test(word)&&letters(word).length>=2;
-export function selectDeckThemes({themes,planned,count,maxDifficulty,specials,pictures,rng,preferPictures=false}){
+const fragmentLabels=(characters,cut)=>[characters.slice(0,cut).join('').toLowerCase(),characters.slice(cut).join('').toLowerCase()];
+function planFullSplits(groups){
+  // Allocate against all words, including unrevealed returning categories.
+  // Constrain short words first, and prefer the middle cut when it is free.
+  const words=groups.flatMap(g=>g.words);
+  if(words.some(word=>!isSplittableWord(word)))return null;
+  const ordered=words.map(word=>({word,characters:letters(word)})).sort((a,b)=>a.characters.length-b.characters.length);
+  const used=new Set(),plan=new Map();
+  for(const {word,characters} of ordered){
+    const middle=Math.floor(characters.length/2);
+    const candidates=Array.from({length:characters.length-1},(_,i)=>i+1).sort((a,b)=>Math.abs(a-middle)-Math.abs(b-middle));
+    const labels=candidates.map(cut=>fragmentLabels(characters,cut)).find(parts=>parts.every(part=>!used.has(fold(part))));
+    if(!labels)return null;
+    labels.forEach(part=>used.add(fold(part)));plan.set(word,labels);
+  }
+  return plan;
+}
+function splitBubble(b,labels){
+  const atom=b.atoms[0];
+  return labels.map((label,part)=>({...b,id:`${b.id}${part?'r':'l'}`,atoms:[{...atom,part,label}],kind:'split'}));
+}
+
+export function selectDeckThemes({themes,planned,count,maxDifficulty,specials,pictures,rng,preferPictures=false,fullSplit=false}){
   const selected=planned.length?[planned[0]]:[],chosenIds=new Set(planned.map(t=>t.id));
   const used=new Set(planned.map(t=>fold(t.name))),dealtWords=new Set(),selectedPool=new Set(),domains=new Set();
   const pictureGlyphs=new Set();
@@ -158,7 +203,16 @@ export function selectDeckThemes({themes,planned,count,maxDifficulty,specials,pi
           for(const word of draw){const glyph=pictures[word];rank.set(word,glyph&&!seen.has(glyph)?1:0);if(glyph)seen.add(glyph);}
           draw.sort((a,b)=>rank.get(b)-rank.get(a));
         }
-        const words=draw.slice(0,4);
+        const words=fullSplit?[]:draw.slice(0,4);
+        if(fullSplit){
+          // Do not accept a new clue if it would make any of the assigned
+          // fragments collide. Existing clues may use a different cut.
+          for(const word of draw){
+            if(words.length===4||!isSplittableWord(word))break;
+            if(planFullSplits([...planned,...selected.slice(Number(planned.length>0)),{words:[...words,word]}]))words.push(word);
+          }
+          if(words.length!==4)continue;
+        }
         if(specials.includes('picture')&&!selected.some(pictureCandidate)&&!words.some(w=>pictures[w])&&pictureWords.length){
           words[Math.floor(rng()*words.length)]=pictureWords[Math.floor(rng()*pictureWords.length)];
         }
@@ -189,8 +243,14 @@ export function makeState(puzzle, {challenge = false, shuffleSeed = null} = {}) 
   if (special.includes('backward')) chunks[1][0].kind='backward';
   if (special.includes('cryptic')) {const b=chunks[2][2]; b.kind='cryptic'; b.atoms[0].revealed=Math.min(1,letterCount(b.atoms[0].word));}
   if (special.includes('burst')) { const b=chunks[0][2]; b.timer=9; b.kind='burst'; }
-  if (special.includes('linked')) {const real=chunks[0][3];real.link='pair-a';real.kind='linked';chunks[0].push(makeDecoy(puzzle,real.link));}
-  if (special.includes('split')) {
+  if(puzzle.fullLevel==='linked'){
+    const decoys=planLinkedDecoys(puzzle);
+    chunks=chunks.map(chunk=>chunk.flatMap(b=>linkedPair(b,decoys)));
+  }else if (special.includes('linked')) {const real=chunks[0][3];real.link='pair-a';real.kind='linked';chunks[0].push(makeDecoy(puzzle,real.link));}
+  if(puzzle.fullLevel==='split'){
+    const splits=planFullSplits(puzzle.groups);
+    chunks=chunks.map(chunk=>chunk.flatMap(b=>splitBubble(b,splits.get(b.atoms[0].word))));
+  }else if (special.includes('split')) {
     // Split four to eight distinct words, spread across themes. Never inherit a decoy
     // link or duplicate keys, pins, locks, or other one-shot decorations.
     const eligible=(b,group,index)=>b.kind==='normal'&&!b.link&&!b.decoy&&!b.keyColor&&!b.pinCarrier&&isSplittableWord(b.atoms[0].word)&&!(special.includes('screw')&&group===1&&index<=1);
@@ -199,8 +259,8 @@ export function makeState(puzzle, {challenge = false, shuffleSeed = null} = {}) 
     const chosen=[],usedFragments=new Set();
     for(let i=0;chosen.length<requested&&pools.some(pool=>pool[i]);i++)for(const pool of pools){
       const bubble=pool[i];if(!bubble||chosen.length>=requested)continue;
-      const characters=letters(bubble.atoms[0].word),cut=Math.floor(characters.length/2);
-      const labels=[characters.slice(0,cut).join('').toLowerCase(),characters.slice(cut).join('').toLowerCase()];
+      const characters=letters(bubble.atoms[0].word);
+      const labels=fragmentLabels(characters,Math.floor(characters.length/2));
       // Matching uses word identity, so equal-looking pieces from different
       // words must never be dealt, even on opposite sides or later in reserve.
       // Equal halves of this one word are fine: either order joins the same pair.
@@ -212,9 +272,8 @@ export function makeState(puzzle, {challenge = false, shuffleSeed = null} = {}) 
     if(chosen.length<4){chosen.length=0;puzzle.specials=puzzle.specials.filter(s=>s!=='split');}
     puzzle.splitCount=chosen.length;
     for(const {bubble:b,labels} of chosen){
-      const chunk=chunks.find(c=>c.includes(b)),at=chunk.indexOf(b),atom=b.atoms[0];
-      chunk.splice(at,1,{...b,id:`${b.id}l`,atoms:[{...atom,part:0,label:labels[0]}],kind:'split'},
-        {...b,id:`${b.id}r`,atoms:[{...atom,part:1,label:labels[1]}],kind:'split'});
+      const chunk=chunks.find(c=>c.includes(b)),at=chunk.indexOf(b);
+      chunk.splice(at,1,...splitBubble(b,labels));
     }
   }
   if(!special.includes('split'))puzzle.splitCount=0;
@@ -236,7 +295,7 @@ export function makeState(puzzle, {challenge = false, shuffleSeed = null} = {}) 
   }
   const state={schema:SCHEMA,puzzle,bubbles:[],reserve:chunks,solved:[],moves:0,mistakes:0,hints:0,assists:0,
     remaining:challenge||puzzle.mode==='lab'&&special.includes('bonus') ? puzzle.groups.length*3+puzzle.splitCount+7 : null,
-    capacity:puzzle.mode==='lab'?12:24,dealVersion:4,pressure:0,pins:0,keys:[],status:'playing',bonusCollected:0};
+    capacity:puzzle.mode==='lab'||puzzle.fullLevel==='split'?12:24,dealVersion:4,pressure:0,pins:0,keys:[],status:'playing',bonusCollected:0};
   if(puzzle.pictureMajority){
     const seen=new Set();
     const candidates=shuffle(state.reserve.flat().filter(b=>pictureEligible(b,pictures)),random(`${puzzle.shuffleSeed||puzzle.seed}-majority-pictures`));
@@ -335,7 +394,9 @@ export function refill(state,{initial=false,budget=4}={}) {
       }
       visiting.delete(b);result.push(b);return true;
     };
-    return items.every(add)?result:null;
+    // On an all-linked board, do not deal either side without the other.
+    const together=state.puzzle.fullLevel==='linked'?items.flatMap(b=>[b,linkedPartner(b,waiting)].filter(Boolean)):items;
+    return together.every(add)?result:null;
   };
   const cost=items=>items?.reduce((sum,b)=>sum+bubbleLoad(b),0)??Infinity;
   const canTake=b=>cost(plan([b]))<=allowance+.001;
@@ -393,7 +454,8 @@ export function upgradeDealing(state){
   state.puzzle.specials=canonicalSpecials(state.puzzle.specials).filter(s=>s!=='bonus'||state.remaining!==null);
   if(state.puzzle.mode==='lab')state.puzzle.title=SPECIALS.find(s=>s.id===state.puzzle.specials[0])?.name||'Word bubbles';
   if(state.remaining===null){state.bubbles=state.bubbles.filter(b=>b.kind!=='bonus');state.reserve=state.reserve.map(c=>c.filter(b=>b.kind!=='bonus')).filter(c=>c.length);}
-  for(const group of state.puzzle.groups){
+  // Returning labels on these decks are part of the original pair plan.
+  for(const group of state.puzzle.fullLevel?[]:state.puzzle.groups){
     const old=group.name,name=themeName(old);if(old===name)continue;
     if(state.puzzle.groups.some(g=>g!==group&&normalizeLabel(g.name)===normalizeLabel(name)))continue;
     const parent=state.puzzle.groups.find(g=>g.id===group.parentId);
@@ -409,6 +471,10 @@ export function upgradeDealing(state){
     }
     group.name=name;const solved=state.solved.find(g=>g.id===group.id);if(solved)solved.name=name;
   }
+  const liveDecoys=allBubbles(state).filter(b=>b.decoy);
+  const validDecoys=liveDecoys.length?new Set(decoyPool(state.puzzle)):null;
+  const replacements=state.puzzle.fullLevel==='linked'&&liveDecoys.some(b=>!validDecoys.has(b.atoms[0].word))
+    ?planLinkedDecoys(state.puzzle,liveDecoys.filter(b=>validDecoys.has(b.atoms[0].word)),allBubbles(state)):null;
   for(const b of allBubbles(state)){
     // Normalize display only: never add new fragments to an in-progress save.
     for(const atom of b.atoms)if(atom.part!==undefined)atom.label=atom.label.toLowerCase();
@@ -420,7 +486,10 @@ export function upgradeDealing(state){
     if((b.hiddenUntil>0||b.kind==='cryptic')&&b.atoms[0].revealed===undefined){b.atoms[0].revealed=0;delete b.hiddenUntil;}
     // Dictionary additions can give an older decoy a new meaning. Keep the
     // fixed clue ledger intact and refresh only that foreign word if needed.
-    if(b.decoy&&!decoyPool(state.puzzle).includes(b.atoms[0].word))b.atoms[0].word=makeDecoy(state.puzzle,b.link).atoms[0].word;
+    if(b.decoy&&!validDecoys.has(b.atoms[0].word)){
+      const real=linkedPartner(b,allBubbles(state));
+      b.atoms[0].word=replacements?.get(real?.atoms[0].word)??makeDecoy(state.puzzle,b.link).atoms[0].word;
+    }
   }
   // Old split decoration copied a real clue's link onto both fragments.
   // Detach fragments without changing their words, progress, or identities.
@@ -516,8 +585,27 @@ export function decoyPool(puzzle){
   const excluded=new Set(puzzle.groups.flatMap(g=>[g.name,...g.words,...original(g)]).map(normalizeLabel));
   return [...new Set(themes.flatMap(t=>t.words))].filter(w=>!excluded.has(normalizeLabel(w)));
 }
+function planLinkedDecoys(puzzle,keep=[],bubbles=[]){
+  // A catalog edit can retire a decoy. Preserve valid assignments on the
+  // existing board, and assign only from unused clues when adding a pair.
+  const fixed=new Map(keep.map(b=>[linkedPartner(b,bubbles)?.atoms[0].word,b.atoms[0].word]).filter(([word])=>word));
+  const seen=new Set([...fixed.values()].map(fold));
+  const distinct=decoyPool(puzzle).filter(word=>{const key=fold(word);if(seen.has(key))return false;seen.add(key);return true;});
+  const words=puzzle.groups.flatMap(g=>g.words);
+  if(distinct.length+fixed.size<words.length)return null;
+  const choices=shuffle(distinct,random(`${puzzle.seed}-all-linked-decoys`));
+  let next=0;
+  return new Map(words.map(word=>[word,fixed.get(word)??choices[next++]]));
+}
+function linkedPair(b,decoys){
+  const link=`pair-${b.id}`;
+  return [{...b,kind:'linked',link},decoyBubble(link,decoys.get(b.atoms[0].word))];
+}
 function makeDecoy(puzzle,link){
-  const pool=decoyPool(puzzle),word=pool[hash(`${puzzle.shuffleSeed||puzzle.seed}-${link}-decoy`)%pool.length];
+  const pool=decoyPool(puzzle);
+  return decoyBubble(link,pool[hash(`${puzzle.shuffleSeed||puzzle.seed}-${link}-decoy`)%pool.length]);
+}
+function decoyBubble(link,word){
   return {id:`decoy-${link}`,groupId:null,atoms:[{id:`decoy-${link}-atom`,word}],kind:'linked',link,decoy:true};
 }
 export function arrivalDependency(b,bubbles){
@@ -623,12 +711,18 @@ function clearGroup(state, bubble) {
     if(b.pinsNeeded>0 && bubble.pinCarrier) b.pinsNeeded=Math.max(0,b.pinsNeeded-(bubble.pinCarrier===true?1:bubble.pinCarrier));
     if(was&&!isBlocked(b)) {b.kind='normal';released++;}
   }
+  let returnedId=null,returnLoad=0;
   if(group.parentId) {
-    state.bubbles.push({id:`${group.id}-theme`,groupId:group.parentId,atoms:[{id:`${group.id}-theme-atom`,word:group.name}],kind:'normal'});
+    const clue={id:`${group.id}-theme`,groupId:group.parentId,atoms:[{id:`${group.id}-theme-atom`,word:group.name}],kind:'normal'};
+    const deck=state.puzzle.fullLevel==='linked'?allBubbles(state):null;
+    const returned=state.puzzle.fullLevel==='split'?splitBubble(clue,planFullSplits(state.puzzle.groups).get(group.name))
+      :deck?linkedPair(clue,planLinkedDecoys(state.puzzle,deck.filter(b=>b.decoy),deck)):[clue];
+    state.bubbles.push(...returned);
+    returnedId=returned[0].id;returnLoad=returned.reduce((sum,b)=>sum+bubbleLoad(b),0);
   }
-  refill(state,{budget:group.parentId?3:4});
+  refill(state,{budget:(state.puzzle.fullLevel==='linked'?8:4)-returnLoad});
   if(state.solved.length===state.puzzle.groups.length) {state.status='won';state.bubbles=state.bubbles.filter(b=>b.kind!=='bonus');}
-  return {group,released,completed,returnedId:group.parentId?`${group.id}-theme`:null};
+  return {group,released,completed,returnedId};
 }
 
 export function merge(state, sourceId, targetId, {visibleIds}={}) {
@@ -754,7 +848,8 @@ export function validateState(value) {
   if(!['journey','daily','endless','lab'].includes(p.mode)||typeof p.id!=='string'||typeof p.seed!=='string'||typeof p.title!=='string'||!Number.isInteger(p.level)||p.level<1||!Number.isInteger(p.round)||p.round<1||typeof p.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(p.date)||!Array.isArray(p.specials)||!p.specials.every(s=>['hidden','crack','octopus'].includes(s)||SPECIALS.some(x=>x.id===s)))return false;
   // Legacy saves omit this original-deck metadata; assembled pairs cannot be inferred.
   if(p.pictureMajority!==undefined&&typeof p.pictureMajority!=='boolean')return false;
-  if(p.splitCount!==undefined&&(!Number.isInteger(p.splitCount)||(p.specials.includes('split')?p.splitCount<4||p.splitCount>8:p.splitCount!==0)))return false;
+  if(p.fullLevel!==undefined&&(!['split','linked'].includes(p.fullLevel)||p.mode!=='journey'||p.pictureMajority||!p.specials.includes(p.fullLevel)||p.specials.some(s=>s!==p.fullLevel&&s!=='nested')||p.groups.length>8))return false;
+  if(p.fullLevel==='split'?p.splitCount!==p.groups.length*4:p.splitCount!==undefined&&(!Number.isInteger(p.splitCount)||(p.specials.includes('split')?p.splitCount<4||p.splitCount>8:p.splitCount!==0)))return false;
   if(!Array.isArray(value.keys)||!value.keys.every(color=>KEY_COLORS.includes(color))||!Number.isFinite(value.pressure)||!Number.isFinite(value.pins)||!Number.isFinite(value.mistakes)||!Number.isFinite(value.hints)||!Number.isFinite(value.assists))return false;
   if(!p.groups.every(g=>g&&typeof g.id==='string'))return false;
   const groupIds=new Set(value.puzzle.groups.map(g=>g.id));
@@ -782,6 +877,15 @@ export function validateState(value) {
       && (a.revealed===undefined||Number.isInteger(a.revealed)&&a.revealed>=0&&a.revealed<=letterCount(a.word))
       && (a.part===undefined||((a.part===0||a.part===1)&&typeof a.label==='string')))))return false;
   if(p.splitCount!==undefined&&new Set(list.flatMap(b=>b.atoms.filter(a=>a.part!==undefined).map(a=>a.id))).size>p.splitCount)return false;
+  if(p.fullLevel==='split'){
+    const plan=planFullSplits(p.groups);
+    if(!plan||list.some(b=>b.atoms.some(a=>a.part!==undefined&&a.label!==plan.get(a.word)?.[a.part])))return false;
+  }
+  if(p.fullLevel==='linked'){
+    const links=list.filter(b=>b.link),decoys=links.filter(b=>b.decoy);
+    if(links.length!==2*decoys.length||new Set(decoys.map(b=>fold(b.atoms[0].word))).size!==decoys.length
+      ||links.some(b=>b.kind!=='linked'||b.atoms.length!==1||list.filter(other=>other.link===b.link).length!==2||!linkedPartner(b,list)))return false;
+  }
   // Validate the word ledger too: no discarded words, duplicated groups, or foreign atoms.
   for(const g of p.groups){
     const solved=value.solved.find(s=>s.id===g.id),atoms=list.filter(b=>b.groupId===g.id).flatMap(b=>b.atoms);
