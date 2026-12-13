@@ -14,9 +14,7 @@ Do not give away a theme by repeating its answer inside a clue: **Sun** uses Daw
 
 Every entry in `PICTURES` must appear verbatim in at least one playable theme. An emoji supplies a word, so another sense of that word may be relevant (a bat picture can represent the sports tool). Picture selection is seeded and samples eligible clues rather than favoring the first mapped word. Do not replace split/locked or other special mechanics merely to force an image. A small stacked-special board can retain text if every mapped clue is obstructed.
 
-After the Journey introductions, every eighth level is a special slot. The slots rotate through **picture-majority**, **all split words**, and **all linked bubbles** (first at levels 15, 23, and 31). Split levels give every clue two distinct, matchable fragments; linked levels tether every clue to its own unrelated decoy. These rules apply to waiting and returning clues too. Endless and Daily keep their existing one-in-eight picture cadence. A slot can fall back to an ordinary deck when the selected packs cannot supply enough eligible clues. A qualifying picture board has **strictly more than half** of its actual initial bubbles, both on the opening playfield and across the full waiting deck, shown as emoji. Selection prefers picture-rich themes and clues but never adds vocabulary, invents mappings, relaxes exclusive membership, or displays the same emoji for two different words. These boards retain the scheduled returning-theme chain and use pictures instead of other obstacles. Introductions, explicit mechanic requests, and picture practice keep their existing one-picture behavior. Saved boards retain their exact clues and progress; restarting a majority board keeps its majority while reshuffling.
-
-New puzzles use the v11 seed namespace. Existing saves retain their stored clues and state. Keep existing theme IDs stable. Pack order never creates or changes IDs. New puzzles record their language and selected packs; existing saves keep their stored clues when settings change.
+New puzzles use v11 seeds and record the language and selected packs. Theme IDs stay stable when packs are reordered. Updating the dictionary preserves the clues in an existing save. Applying a different language or pack selection starts fresh puzzles in all modes and keeps completed levels and totals.
 
 ## Play locally
 
@@ -52,12 +50,12 @@ For another host, run `npm run build` and upload the contents of `dist/`. Routes
 
 ## The game
 
-- **Journey:** replayable levels with a fresh deck shuffle every time a level starts or restarts. The clues and mechanics stay tied to the level; its opening deal, waiting deck, and bubble placement vary between attempts. Resuming preserves the current board and shuffle. The first 14 introduce the mechanics. Regular decks contain 40–70 bubbles in total, starting with 24–26 live. Gentle puzzles have ten groups, Balanced puzzles fourteen, and Curious puzzles up to seventeen; some add a category transfer within the same limit. Small practice decks introduce individual mechanics. All levels are open; progress never gates play.
-- **Daily:** one date-seeded board per local calendar day. Words and mechanics are independent of difficulty preferences. Each day has its own saved progress.
+- **Journey** opens every level from the start. The first 14 introduce the game and its special bubbles. Restarting a level reshuffles the opening deal, reserve and positions. Resuming restores the current board. Regular decks have 40–70 bubbles in total. Split halves count as half a word each, so the number of visible bubbles varies. See [featured levels](#featured-levels) for the exceptions.
+- **Daily** uses the local date, language and selected packs. Difficulty preferences have no effect. A new day starts a fresh puzzle. Completed Daily wins are recorded by date and word selection.
 - **Free play:** generated boards with Gentle, Balanced, and Curious word pools. Every new round gets a new seed.
 - **Bubble playground:** playable demonstrations of all 13 special mechanics, accessible from **? → Meet the special bubbles**. Practice preserves the Journey board.
 - **Relaxed by default:** no move limit or clock. Optional Challenge mode adds a move budget to new puzzles. The burst bubble counts moves rather than time.
-- **Falling bubbles:** openings and refills sprinkle words in one at a time, with gently varied timing, drop positions, and sideways drift. Waiting bubbles stay out of the physics world until released. Gravity, softer rebounds, and a little momentum settle the words into a pile at the bottom. Membranes wobble from impacts and flatten slightly under the weight of the pile; words remain steady. Hold a bubble under your finger and drop it onto a partner. Clearing four brings up to four word slots down from the top, mixed across themes instead of repeatedly supplying ready-made groups. Intermediate joins leave the reserve alone. The dealer always leaves at least one live group that can be completed, preparing any live shells or fragments first.
+- **Falling bubbles** arrive one at a time. Waiting bubbles enter the physics simulation on release. Hold a bubble under your finger and drop it onto a partner. Clearing a group normally makes room for four word slots. Full linked boards bring in pairs, including a decoy for each incoming clue. An intermediate join can release a waiting Burst after the last blocker clears. Other reserve words wait for a refill.
 - **Physical membranes:** every bubble has 16 perimeter particles with elastic edges, bending constraints, area preservation, and shape matching. Rapier resolves contacts against the actual deforming surfaces, rather than a rigid circle. Smooth SVG curves follow those particles; labels retain their own layout. Pressure keeps bubbles inflated and damped springs restore their circular rest shape when contact is removed. The fixed 60 Hz simulation uses six solver iterations. Frozen and hardware-covered bubbles have firmer membranes; drag and failed-return control keeps the held center exact. There is no physical tearing or rupture threshold. Only completing a word group triggers the game's pop animation.
 - **Quiet, visual feedback:** a failed join shakes and returns the dragged bubble to its original center, displacing anything that settled there. Successful joins draw the bubbles together. A completed four becomes a darker bubble displaying its category, then pops; a returning category appears at the same center. Touch input remains available throughout: begin another drag immediately after releasing, reuse a freshly merged bubble, or pick up a still-returning bubble. Detached snapshots animate the old words while the live board updates immediately. Merge and special-state changes show no toasts.
 - **Living underwater garden:** an original painted reef, moving sunlight, glowing motes, swaying plants, and slow fish stay behind the bubbles. Dragging leaves water trails and a luminous connection near the drop target. Taps ripple, merges shed foam, and completed groups reveal their name with a golden halo before popping into tiny rising bubbles. Pops transfer a gentle water impulse to neighboring bubbles; walls, collisions, and dragging flex the membranes while labels stay readable.
@@ -67,24 +65,36 @@ For another host, run `npm run build` and upload the contents of `dist/`. Routes
 - **Live bubble physics:** choose Bubble physics in that menu to replace the top HUD with Gravity, Pressure, and Damping sliders. Gravity controls falling, pressure controls resistance to squashing while preserving each bubble's nominal size, and damping controls how quickly jiggles settle. They update existing membranes without restarting the puzzle or using a move. Reset restores 100% defaults, Done returns to the game HUD, and preferences are saved on this device and work offline.
 - **Two ways to combine:** drag one bubble onto another, or tap one and then tap its partner. Combined bubbles show every member term with a blank space between terms and no fraction counter. Half-word, one-, two-, three-, and four-term bubbles have fixed diameters of 54, 74, 108, 134, and 158 CSS pixels on the S23; narrower phones scale that whole size set proportionally. Each term uses the largest font that fits its available width and height, up to 18px for singles and 19px for merged terms. Phrases can wrap at whitespace; contiguous words, including hyphenated clues, never split. Long compounds shrink below 10px when needed rather than overflowing. Larger bubbles use darker shades. The category is revealed only when all four join, unless you ask for a Hint.
 - **One theme per clue in each deck:** every chosen word belongs to exactly one of that deck's selected themes, checked against their full dictionary pools rather than only their four dealt clues. The dictionary still shares meanings across decks: Bass can belong with Guitar in one deck and Carp in another. The same rule applies to category labels that return later, pictures, and the whole words behind split fragments. An ordinary clue also cannot equal any selected theme label: only the explicit child-to-parent return connection may reuse that label. Checks run in both selection directions and normalize Unicode, case, and whitespace without altering display text. Linked decoys deliberately belong to no selected theme. Existing saved decks keep their original fixed answers and progress; newly generated decks use the exclusive-membership rule.
-- **Theme bubbles on most boards:** four of every five post-introduction Journey levels and Free play rounds include a returning category, as do four of every five Daily dates. The first fourteen Journey levels and focused practice demos still teach one mechanic at a time. Theme returns use the normal twist budget in Journey/Free play; Daily keeps one additional obstacle. A Gentle board has at most one return, Balanced two, and Curious three. When a standalone pack has no easy chain, only the chain search widens within that pack. New frequency and vocabulary changes do not rewrite existing saved boards.
+- **Returning themes** are scheduled on four of every five post-introduction Journey levels, Free play rounds and Daily dates. A solved category becomes a word in a larger group. Gentle allows one return, Balanced two and Curious three. If needed, the game searches harder themes within the selected packs. All-split levels can skip a return when the chain cannot be split safely.
 - **Runtime category transfers:** the deck builder discovers connections wherever a dictionary theme's name appears in another theme's word pool. It selects returning categories and fresh companion clues while assembling the deck, supporting chains up to three returns in Curious mode and changes of meaning such as Bass becoming a fish term. A word-allocation step selects clues exclusive to their theme within the chosen path, including each returning label, and routes cannot loop back into themselves. New dictionary memberships become available automatically without a separate list of chain templates. Existing saved puzzles retain their original words, routes, and theme names.
 - **Personal touches:** three palettes, optional synthesized sounds, optional haptics on supported phones, and reduced motion. The OS's reduced-motion preference is respected.
 - **Local progress:** each mode resumes independently. Settings includes JSON export and restore; restoring asks before replacing local progress. Browser data belongs to the device and site address, so export before clearing site data or moving to a different host.
+
+## Featured levels
+
+After the introductions, Journey tries a featured board every eight levels. The three types repeat every 24 levels. If the selected packs cannot supply a valid board, the game uses an ordinary puzzle.
+
+| Journey levels | What changes |
+| --- | --- |
+| 15, 39, 63, … | **Picture majority.** More than half the opening bubbles and more than half the full initial deck, including the reserve, show emoji. Each picture appears only once. |
+| 23, 47, 71, … | **All split.** Every clue arrives in two pieces, including returning theme names. Join both halves before combining the word with others. |
+| 31, 55, 79, … | **All linked.** Every real clue arrives with its own unrelated decoy. Merging two real clues pops both decoys. Returning themes also arrive in pairs. |
+
+Free play and Daily try a picture majority once every eight rounds or dates. Introductions and focused practice keep their individual mechanics. Resuming an older board preserves the original deal even if the level now has a different format.
 
 ## Special bubbles
 
 | Mechanic | Behavior |
 | --- | --- |
-| Picture | An emoji represents a word; match its meaning. |
+| Picture | Match the word represented by the emoji. Merging it reveals the word. A regular picture puzzle can show one picture, while a featured board can show a majority. |
 | Frozen | Four successful merges thaw the bubble, including partial and split-word joins. Ice fragments fall away and cracks deepen at every step; the final layer melts. Wrong guesses and hardware taps do not thaw ice. |
-| Split word | Four to eight seeded single-word pairs per puzzle, shuffled throughout the deck alongside ordinary clues. Only contiguous letter words are eligible; phrases such as European Union stay whole. Both fragments are lowercase; combine them in either order to restore the original spelling before sorting the whole word. A fragment cannot occur in another split word anywhere in the deck, including reserve bubbles; Uniqueness checks use lowercase Unicode-normalized labels regardless of which half they are. Conflicting candidates stay whole and selection continues. Equal halves of the same word are allowed. |
+| Split word | Ordinary split puzzles have four to eight pairs, including pieces that may arrive later. All-split levels divide every clue. Only single words made of letters can split. Join the lowercase fragments in either order to restore the original spelling. Two halves of one word can look alike, but a different word cannot reuse either fragment anywhere in a new deck. |
 | Lock & key | Any successful merge involving a key consumes it and reveals the hidden word in its matching colored lock immediately, including partial and fragment joins. Wrong guesses leave keys intact. Several pairs can coexist, with distinct matching colors on their keys, lock icons, and rims. Locks enter the visible board before their keys are sprinkled in. |
-| Screw | Two to five screwdrivers open a ring of the same color. A successful word merge consumes its screwdriver and removes one matching screw. Dragging a screwdriver onto a ring or tapping the ring never uses the tool or removes a screw. Failed word joins preserve the screwdriver and every clue; wrong guesses still count as mistakes. Each tool is used once. Using a tool spends one move. Rings arrive before their tools; tapping the ring does nothing. The final screw releases the ring. |
+| Screw | A ring needs two to five matching tools. Successfully merging a screwdriver word removes one screw of its color and consumes that tool. A wrong guess costs a move but keeps the tool. Dropping a screwdriver onto a blocked ring or tapping the ring has no effect. Rings arrive before their tools. |
 | Backward | Read the word right to left. |
 | Linked | A real clue and a secret decoy move together within the playfield. Merging the real word pops the decoy, which belongs to no deck theme. |
 | Burst | Arrives only when every constituent is on the playfield and unblocked, including both split halves, partial joins, and earned returning category words. Complete its group before its nine-move countdown expires; waiting in reserve, arrival animations, and thinking take no countdown moves. Older premature countdowns wait safely without losing their clues or positive timer progress. |
-| Theme bubble | Selected categories return as ordinary words, sometimes with another meaning, and can form a chain of returning categories. |
+| Theme bubble | A solved theme can return as a clue in a larger group, sometimes with a different meaning. On all-split and all-linked levels, the returning word also arrives as a pair. |
 | Tangled | Kelp loosens when another group clears. |
 | Pinned | Completing each green-pin group pulls one pin out; two pins release the bubble. |
 | Dots | Letters hidden by dots emerge with every successful merge; joining the term reveals all its letters. |
@@ -99,6 +109,8 @@ Vocabulary lives in `src/packs/<language>/<pack-id>.json`. English retains all *
 The sixteen independently selectable genres are Everyday, Nature & animals, Food & drink, Science & technology, Sports, Travel & places, Arts & creativity, Language & wordplay, Tabletop & games, Video games, Movies & TV, Music & artists, History, Books, Myth & folklore, and Comics & manga. All are enabled initially. Everyday (`base`) is optional: any one genre can supply an entire game, including tutorials and special-bubble practice. At least one pack must remain selected. Difficulty widens within the selected pool when necessary; it never silently adds another genre or language.
 
 `src/catalog.js` exports `PACKS` (localized names), `ALL_PACK_IDS`, `normalizeLanguage`, `normalizePackIds`, and `getCatalog({language: 'en', packIds: ['science', 'movies']})`. A catalogue supplies immutable `themes`, `pictures`, `stats`, `language`, `packIds`, and `version`. Omitted pack IDs select all genres; empty or unrecognized selections normalize to Everyday. `src/data.js` preserves default English exports for compatibility and holds the special-bubble guide.
+
+Use `group.sourceThemeId` to identify a pool in a new puzzle. For older groups, `resolveGroupTheme(group, catalog.themes)` returns a unique match when possible. `groupThemeCandidates` returns all plausible pools when a name or alias remains ambiguous. The [clue selection guide](wiki/clue-selection.md) explains how these matches affect linked decoys.
 
 Each JSON pack has this shape:
 
@@ -126,7 +138,7 @@ The full multi-word audit reviewed 1,923 original phrase-clue occurrences and 59
 
 The answer-giveaway audit replaces 152 clues across both languages without changing theme IDs or pool sizes. All twelve English compound answers and five German completion answers use the plain word; With teeth and With keys become Teeth and Keys. Same-named association and wordplay pools stay separate, and only one may appear in a puzzle. Recreation and Räume keep their returning subcategories without repeating the parent answer in Board games or Schlafzimmer. Previous names remain in `legacyNames`; existing saves retain their original clues, category labels, partial merges, and progress. Legacy groups without source IDs are resolved by their labels, aliases, and complete clue membership; ambiguous changed pools are conservatively excluded from linked decoys rather than silently combined or reassigned.
 
-Pictures map exact playable clue spellings to emoji inside their own language's packs. Repeat a mapping in every pack that can supply its word. Both languages and every JSON pack ship in the offline cache. The word library and newly generated puzzles use the selected language and packs; saved boards keep their original clues, mechanics, and progress.
+Pictures map exact playable clue spellings to emoji inside their own language's packs. Repeat a mapping in every pack that can supply its word. Both languages and every JSON pack ship in the offline cache. See the [pack guide](src/packs/AGENTS.md) for lookup examples and the [fixture guide](tests/fixtures/AGENTS.md) for reviewed renames, replacements and exceptions.
 
 ## Verify
 
@@ -136,13 +148,27 @@ npm run build
 npm run check
 ```
 
-The logic suite verifies actual 80% Theme-return coverage for every standalone pack in both languages across all difficulties, keeps focused introductions intact, checks renamed label references and saved-board preservation, and checks 300 Journey boards, 210 Free play boards, 300 more boards with randomized partial joins and clear orders, mixed-theme refills, deck size limits, every special demonstration, lock/key/pin dependencies, seeded split counts across 4–8 pairs, lowercase fragments and canonical assembly in English/German, legacy split-save compatibility, category meaning changes, exclusive deck memberships across both languages and every standalone pack, legacy ambiguous-save compatibility, helpers, exhaustion and recovery, elastic collisions, weight deformation, deterministic generation, and save validation. Split-fragment regression tests cover shared prefixes and suffixes, opposite-side collisions, Unicode normalization, every language/pack/difficulty, shuffled reserves, and stacked mechanics. Custom decks with fewer than four safe pairs keep their words whole; decks with at least four use the actual safe count and corresponding move budget. Existing saves retain their original fragments, identities, solved groups and progress, even if they predate fragment uniqueness; only newly dealt puzzles use the new selection rule. Older oversized saves can shed untouched ordinary reserve groups while preserving every live clue, partial join, move, completed group, special, and category dependency. The asset check verifies the dictionary, offline asset list, manifest, and actual PNG icon dimensions.
+The Node suite checks solvability across Journey, Daily, Free play and practice, including standalone packs in both languages. It covers the [featured level rotation](wiki/special-boards.md), returning themes, clue and label collisions, unique fragments, legacy saves, physics and text fitting. The asset check reads the production build and validates the offline files, dictionary, manifest and icon dimensions.
 
-Optional browser checks need Playwright and Chromium:
+### Browser checks
+
+To run the same five browser checks as [CI](.github/workflows/ci.yml), build once as above and run the following commands from the repository root.
 
 ```sh
-npm install --no-save playwright
+npm install --no-save --package-lock=false playwright@1.62.1
 npx playwright install chromium
+node scripts/catalog-browser-check.mjs
+node scripts/screw-check.mjs
+node scripts/special-rules-check.mjs
+node scripts/picture-majority-check.mjs
+node scripts/journey-special-levels-check.mjs
+```
+
+The catalog check covers language, pack selection and text fitting. The picture-majority check verifies emoji counts, accessible labels, restart and word reveal. The Journey check starts fresh levels 23 and 31 in English and German, joins clues and verifies the result after reload.
+
+For an individual check, the following shortcuts each rebuild the game first. The catalog and Journey checks above run directly through Node.
+
+```sh
 npm run test:browser
 npm run test:interactions
 npm run test:polish
@@ -151,6 +177,8 @@ npm run test:soft-bodies
 npm run test:input-keys
 npm run test:screws
 npm run test:special-rules
+npm run test:picture-majority
+npm run test:specials
 npm run test:physics-controls
 ```
 
@@ -166,9 +194,13 @@ The screw check verifies five distinct heads, colored screwdriver illustrations 
 
 The special-rules browser check covers failed and repeated screwdriver joins, undo/reload, split reserve/refills, intact phrases, and countdown readiness with frozen words, fragments, partial joins, and returning categories. It verifies that hidden arrivals do not spend countdown moves and that the timer becomes visible only after every constituent enters the field, in both motion modes. A final thaw or unlock may release only its waiting countdown between clears; ordinary reserve clues still wait for a refill.
 
+Run `node scripts/special-rules-check.mjs --fixtures-only` to validate the saved-session fixtures without launching a browser.
+
+The special-bubble refinement check (`node scripts/specials-check.mjs`) covers linked-pair boundaries in both motion modes, secret decoy pops, lock-word concealment and reveal, kelp and pin release animations, two-step category returns, demo-only bonus move budgets, migration of retired mechanics, and offline play.
+
 The physics-controls check exercises native touch sliders, immediate gravity changes on live bubbles, continued dragging, HUD replacement, reset, preserved clues/moves, 320–393px portrait layouts, Done/Escape, and offline saved preferences. Physics tests compare pressure-dependent compression and damping-dependent recovery and check a full pile at the heavy/squishy extremes.
 
-The polish check verifies actual canvas movement, drag trails, particle bursts, local font loading, readable color contrast in all three palettes, still scenery in reduced-motion mode, and offline reload with bundled art, fonts, and libraries. Canvas resolution and particle lifetimes are bounded; scenery runs at 30 frames per second and stops when the page is hidden. The complete offline asset set is about 3.9 MB before transfer compression; the main JavaScript and embedded physics WebAssembly transfer in about 1.36 MB with gzip and are then cached locally.
+The polish check verifies actual canvas movement, drag trails, particle bursts, local font loading, readable color contrast in all three palettes, still scenery in reduced-motion mode, and offline reload with bundled art, fonts, and libraries. Canvas resolution and particle lifetimes are bounded; scenery runs at 30 frames per second and stops when the page is hidden. The build reports the current offline file count and size.
 
 The soft-body browser check exercises a full S23-sized pile, real changing membrane contours, steady text, touch holding and release, and offline WebAssembly initialization. It measures a five-second interaction at four times CPU slowdown and records the frame distribution in `test-results/soft-body-performance.json`. This emulates a slower browser CPU; it is not a benchmark of a physical Galaxy S23. Physics unit checks cover surface nonpenetration, area retention, pressure under a pile, recovery to round, mixed bubble sizes, return displacement, wall resize, and impulses.
 
@@ -178,16 +210,20 @@ Checks use browser emulation; installation and haptics should also be tried on t
 
 ## Files and maintenance
 
+Start with the [feature table](AGENTS.md#find-a-feature) for implementation symbols and targeted tests. The [project wiki](wiki/index.md) links directory guides and troubleshooting notes. Run `node scripts/check-wiki.mjs` to check guide coverage, index entries and local links.
+
 | File | Purpose |
 | --- | --- |
-| `index.html`, `styles.css` | Responsive app shell and bubble appearance |
+| `index.html`, `styles.css`, `polish.css` | Responsive app shell, bubble appearance and visual overrides |
 | `src/app.js` | Touch controls, bubble positioning, dialogs, sound, saves, and installation |
 | `src/nesting.js` | Runtime dictionary routes and allocation of unique nested clues |
 | `src/engine.js` | Deterministic puzzles, merge rules, special mechanics, and save validation |
 | `src/physics.js` | Rapier elastic membranes, surface collisions, pressure, shape recovery, and held-bubble handling |
 | `src/catalog.js`, `src/packs/` | Locale-aware genre catalogues, JSON theme pools, and image mappings |
 | `src/data.js` | Default-catalogue compatibility exports and special-bubble guide |
-| `src/art.js` | Original underwater scenery and illustrated bubble hardware |
+| `src/art.js`, `src/experience.js` | SVG illustrations, scenery, trails and particle effects |
+| `src/i18n.js`, `src/text-fit.js` | Interface translation and whole-word label fitting |
+| `tests/`, `tests/fixtures/` | Node regressions and reviewed vocabulary changes |
 | `manifest.webmanifest`, `sw.js`, `icons/` | Installation and complete offline caching |
 | `scripts/` | Vite build, static server, checks, and optional browser/icon tools |
 
@@ -195,11 +231,9 @@ The build fingerprints all precached content and emits a matching service worker
 
 MIT licensed. See `LICENSE`.
 
-The special-bubble refinement check (`node scripts/specials-check.mjs`) covers linked-pair boundaries in both motion modes, secret decoy pops, lock-word concealment and reveal, kelp and pin release animations, two-step category returns, demo-only bonus move budgets, migration of retired mechanics, and offline play.
-
 ## Pull requests and automatic builds
 
-`.github/workflows/ci.yml` runs the unit/regression suite, production build, offline checks, and language/pack and special-rule browser checks for pull requests and pushes to `main`. It uploads the static `dist/` output as a `bubble-grove-<commit>` Actions artifact retained for 14 days. This requires no repository secrets and requests only read access to repository contents.
+[CI](.github/workflows/ci.yml) runs on pull requests, pushes to `main` and manual dispatch. It runs the Node suite, builds the game, checks offline assets and runs the [five browser checks](#browser-checks). Successful builds upload `dist/` as `bubble-grove-<commit>`. On failure, any files in `test-results/` are uploaded as `bubble-grove-browser-diagnostics-<commit>`. Both artifacts have a 14-day retention period. The workflow requests read access to repository contents and needs no repository secrets.
 
 This workflow **does not deploy to OpenAI Sites**. The available public-Site publishing workflow uses authenticated Sites version-save and deployment operations; there is no verified external GitHub Actions deployment API or unattended authentication method. Short-lived Site source-repository credentials must not be saved as GitHub secrets, and an OpenAI API key is not documented as a Sites publishing credential. Publication to the existing OpenAI Site remains a separate supported publishing step after a reviewed merge.
 
